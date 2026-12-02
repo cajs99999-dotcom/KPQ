@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Datasets & large model artifacts (kept local, excluded from Git)
+datasets/VisDrone/
+runs/
+exports/
+artifacts/calib_images/
+transfer/
+*.pt
+*.pth
+*.onnx
+*.rknn
+*.engine
+*.zip
+*.tar
+*.tar.gz
+
+# OS / IDE noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,68 @@
+# YOLOv8 蒸馏 / 剪枝 / 量化双平台（RTX 4060 + RK3588）统一实验配置
+seed: 42
+imgsz: 640
+
+paths:
+  runs_dir: runs
+  exports_dir: exports
+  results_dir: results
+  artifacts_dir: artifacts
+
+dataset:
+  name: VisDrone
+  root: datasets/VisDrone
+  yaml: datasets/VisDrone.yaml
+  num_classes: 10
+  class_names:
+    - pedestrian
+    - people
+    - bicycle
+    - car
+    - van
+    - truck
+    - tricycle
+    - awning-tricycle
+    - bus
+    - motor
+  calib_num_images: 200  # 严格从 train 集固定抽取，禁止使用 val 集
+
+models:
+  teacher: yolov8l.pt
+  student: yolov8s.pt
+
+train:
+  epochs: 20
+  batch: 8          # YOLOv8s / 蒸馏均安全；YOLOv8l 教师单独传 --batch 4 防 8GB 溢出
+  workers: 4
+  amp: true
+  lr0: 0.01
+  optimizer: SGD
+  patience: 20
+
+distill:
+  method: ld        # ld (CVPR22 定位蒸馏 + 软标签分类蒸馏，短周期预训练微调效果最稳) / native / cwd
+  dis_weight: 0.5   # 校准后使 KD 损失约为检测总损失的 ~20%
+  cwd_temperature: 4.0
+
+prune:
+  ch_sparsity: 0.30     # 通道剪枝率 30%（约减少 40%~50% GFLOPs）
+  round_to: 8           # 通道数 8 对齐，兼顾 GPU Tensor Core 与 RK3588 NPU 硬件对齐
+  importance: l1        # l1 / l2
+  finetune_epochs: 10
+  finetune_lr0: 0.002   # 微调恢复采用较小学习率
+  finetune_batch: 16
+
+eval:
+  map_conf: 0.001       # 计算 mAP 统一使用低置信度阈值（对齐 COCO / Ultralytics 标准）
+  map_iou: 0.65         # NMS IoU 阈值（mAP 评测）
+  speed_conf: 0.25      # 测速与 Precision/Recall 统计使用真实部署阈值
+  speed_iou: 0.45       # NMS IoU 阈值（部署测速）
+  max_det: 300
+  warmup_iters: 30
+  speed_iters: 200
+
+rknn:
+  target_platform: rk3588
+  quantized_dtype: asymmetric_quantized-8
+  quantized_algorithm: normal   # 如小目标掉点较大可改 mmse 或 kl_divergence
+  core_mask: NPU_CORE_0         # 单核 NPU 公平对比（可选 NPU_CORE_0_1_2 测峰值）

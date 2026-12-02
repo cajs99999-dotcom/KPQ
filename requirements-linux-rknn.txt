@@ -1,0 +1,10 @@
+# Linux 转换端依赖（Ubuntu x86_64 / WSL2 / RK3588 Linux aarch64）
+# 注意：rknn-toolkit2 需按当前 Python 版本从瑞芯微官方仓库或 PyPI 安装：
+#   pip install rknn-toolkit2
+# 或参考 https://github.com/airockchip/rknn-toolkit2
+rknn-toolkit2>=2.2.0
+onnx>=1.16.0
+numpy>=1.24.0
+opencv-python-headless>=4.8.0
+PyYAML>=6.0
+tqdm>=4.66.0

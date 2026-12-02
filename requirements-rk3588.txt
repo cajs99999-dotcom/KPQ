@@ -1,0 +1,8 @@
+# RK3588 开发板端推理与真实 mAP 评测依赖（零 PyTorch 依赖！）
+# rknn-toolkit-lite2 通常从瑞芯微官方 wheel 安装：
+#   pip install rknn_toolkit_lite2-2.x.x-cp3xx-cp3xx-manylinux_2_17_aarch64.whl
+numpy>=1.24.0
+opencv-python-headless>=4.8.0
+pycocotools>=2.0.7
+PyYAML>=6.0
+tqdm>=4.66.0
