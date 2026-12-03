@@ -271,25 +271,44 @@ def plot_rk3588_charts(rk_rows: list[dict[str, Any]], charts_dir: Path) -> None:
         return
     charts_dir.mkdir(parents=True, exist_ok=True)
     labels = [r.get("group", r["tag"]) for r in rk_rows]
+    is_int8 = ["INT8" in str(r.get("backend", "")) or "int8" in str(r.get("tag", "")) for r in rk_rows]
     x = np.arange(len(labels))
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 9), dpi=300)
+    fig, axes = plt.subplots(2, 2, figsize=(14.5, 9.5), dpi=300)
     specs = [
-        (axes[0, 0], [r["mAP50"] * 100.0 for r in rk_rows], "真实 NPU mAP@0.5 (%)", "#2E86AB"),
-        (axes[0, 1], [r["file_size_mb"] for r in rk_rows], ".rknn 文件体积 (MB)", "#5C8001"),
-        (axes[1, 0], [r["infer_ms"] for r in rk_rows], "NPU 纯推理延迟 (ms，越低越快)", "#D1495B"),
-        (axes[1, 1], [r["e2e_fps"] for r in rk_rows], "板端端到端帧率 (FPS，越高越快)", "#EDAE49"),
+        (axes[0, 0], [r["mAP50"] * 100.0 for r in rk_rows], "真实 NPU mAP@0.5 (%)", "#7EB6D9", "#1B6CA8"),
+        (axes[0, 1], [r["file_size_mb"] for r in rk_rows], ".rknn 文件体积 (MB)", "#9EC15B", "#4B6F00"),
+        (axes[1, 0], [r["infer_ms"] for r in rk_rows], "NPU 纯推理延迟 (ms，越低越快)", "#E88D96", "#C82D3F"),
+        (axes[1, 1], [r["e2e_fps"] for r in rk_rows], "板端端到端帧率 (FPS，越高越快)", "#F4C97A", "#D98A00"),
     ]
-    for ax, vals, title, color in specs:
-        bars = ax.bar(x, vals, color=color, alpha=0.88)
+    from matplotlib.patches import Patch
+
+    for ax, vals, title, col_fp16, col_int8 in specs:
+        bar_colors = [col_int8 if flag else col_fp16 for flag in is_int8]
+        bars = ax.bar(x, vals, color=bar_colors, alpha=0.92, edgecolor="#333333", linewidth=0.5)
+        ymax = max(vals) if vals else 1.0
+        ax.set_ylim(0, ymax * 1.15)
         for bar, val in zip(bars, vals):
-            ax.text(bar.get_x() + bar.get_width() / 2, val, f"{val:.1f}", ha="center", va="bottom", fontsize=8)
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                val + ymax * 0.015,
+                f"{val:.1f}",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+            )
         ax.set_xticks(x)
         ax.set_xticklabels(labels, rotation=26, ha="right", fontsize=8)
         ax.set_title(title)
         ax.grid(axis="y", linestyle="--", alpha=0.4)
+        ax.legend(
+            handles=[Patch(facecolor=col_fp16, edgecolor="#333333", label="FP16"), Patch(facecolor=col_int8, edgecolor="#333333", label="INT8")],
+            loc="upper left" if "FPS" in title else "upper right",
+            fontsize=8,
+            framealpha=0.88,
+        )
 
-    plt.suptitle("RK3588 NPU（单核）FP16 vs INT8 及压缩组合核心对比", fontsize=13, fontweight="bold")
+    plt.suptitle("RK3588 NPU（单核）FP16 vs INT8 及压缩组合核心对比（浅色=FP16，深色=INT8）", fontsize=13, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     plt.savefig(charts_dir / "03_rk3588_fp16_vs_int8.png")
     plt.close(fig)

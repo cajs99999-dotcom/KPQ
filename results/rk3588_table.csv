@@ -1,0 +1,13 @@
+﻿tag,group,platform,backend,model_file,file_size_mb,mAP50,mAP50_95,precision,recall,infer_ms,e2e_ms,infer_fps,e2e_fps,peak_mem_mb,rss_delta_mb,cma_delta_mb,mem_unit
+01_teacher_yolov8l_fp16,① Teacher (YOLOv8l) [FP16],RK3588-NPU(NPU_CORE_0),RKNN FP16,01_teacher_yolov8l_fp16.rknn,86.79,0.43031,0.25975,0.59785,0.40905,352.27,365.642,2.84,2.73,695.68,565.57,0.0,VmHWM(MB)
+01_teacher_yolov8l_int8,① Teacher (YOLOv8l) [INT8],RK3588-NPU(NPU_CORE_0),RKNN INT8,01_teacher_yolov8l_int8.rknn,44.04,0.42451,0.25521,0.60285,0.40222,138.353,151.478,7.23,6.6,567.87,436.07,0.0,VmHWM(MB)
+02_student_base_yolov8s_fp16,② Student-Base (YOLOv8s) [FP16],RK3588-NPU(NPU_CORE_0),RKNN FP16,02_student_base_yolov8s_fp16.rknn,22.85,0.36433,0.21129,0.57608,0.33582,114.805,126.843,8.71,7.88,537.3,416.53,0.0,VmHWM(MB)
+02_student_base_yolov8s_int8,② Student-Base (YOLOv8s) [INT8],RK3588-NPU(NPU_CORE_0),RKNN INT8,02_student_base_yolov8s_int8.rknn,11.83,0.35952,0.20786,0.56932,0.33442,39.838,49.654,25.1,20.14,482.29,347.7,0.0,VmHWM(MB)
+03_student_kd_yolov8s_fp16,③ Student-KD (YOLOv8s) [FP16],RK3588-NPU(NPU_CORE_0),RKNN FP16,03_student_kd_yolov8s_fp16.rknn,22.85,0.36342,0.21077,0.55998,0.34285,114.663,126.982,8.72,7.88,538.82,419.7,0.0,VmHWM(MB)
+03_student_kd_yolov8s_int8,③ Student-KD (YOLOv8s) [INT8],RK3588-NPU(NPU_CORE_0),RKNN INT8,03_student_kd_yolov8s_int8.rknn,11.83,0.35836,0.20699,0.56191,0.33729,39.221,49.128,25.5,20.35,494.62,373.27,0.0,VmHWM(MB)
+04_student_pruned_raw_fp16,④ Pruned-Raw (未微调) [FP16],RK3588-NPU(NPU_CORE_0),RKNN FP16,04_student_pruned_raw_fp16.rknn,11.53,0.0,0.0,0.0,0.0,77.571,85.229,12.89,11.73,346.07,250.69,0.0,VmHWM(MB)
+04_student_pruned_raw_int8,④ Pruned-Raw (未微调) [INT8],RK3588-NPU(NPU_CORE_0),RKNN INT8,04_student_pruned_raw_int8.rknn,6.89,0.0,0.0,0.0,0.0,31.085,37.101,32.17,26.95,306.2,210.82,0.0,VmHWM(MB)
+05_student_pruned_ft_fp16,⑤ Pruned-FT (微调恢复) [FP16],RK3588-NPU(NPU_CORE_0),RKNN FP16,05_student_pruned_ft_fp16.rknn,11.53,0.28903,0.15989,0.54764,0.25165,76.006,85.833,13.16,11.65,516.5,421.12,0.0,VmHWM(MB)
+05_student_pruned_ft_int8,⑤ Pruned-FT (微调恢复) [INT8],RK3588-NPU(NPU_CORE_0),RKNN INT8,05_student_pruned_ft_int8.rknn,6.89,0.28622,0.15775,0.54744,0.25139,31.152,39.267,32.1,25.47,490.17,394.41,0.0,VmHWM(MB)
+07_combo_kd_pruned_ft_fp16,⑦ Combo (三合一) [FP16],RK3588-NPU(NPU_CORE_0),RKNN FP16,07_combo_kd_pruned_ft_fp16.rknn,11.53,0.28974,0.16069,0.54028,0.25295,76.304,86.305,13.11,11.59,510.64,415.26,0.0,VmHWM(MB)
+07_combo_kd_pruned_ft_int8,⑦ Combo (三合一) [INT8],RK3588-NPU(NPU_CORE_0),RKNN INT8,07_combo_kd_pruned_ft_int8.rknn,6.89,0.28685,0.15801,0.54549,0.25113,31.402,39.808,31.84,25.12,479.94,384.56,0.0,VmHWM(MB)

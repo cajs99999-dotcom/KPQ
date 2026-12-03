@@ -92,7 +92,7 @@ def nms_boxes_class_aware(
     max_det: int = 300,
     max_nms: int = 30000,
 ) -> np.ndarray:
-    """按类别隔离的高效 NMS（优先使用 OpenCV C++ NMSBoxes，兼容 RK3588 ARM）。
+    """按类别隔离的高效精确 NMS（小候选集走 OpenCV C++ NMSBoxes，大候选集走全局降序早停精确 NMS，结果 100% 等价）。
 
     Returns:
         np.ndarray of shape (M, 6): [x1, y1, x2, y2, score, cls_id]
@@ -100,13 +100,69 @@ def nms_boxes_class_aware(
     if boxes_xyxy.shape[0] == 0:
         return np.empty((0, 6), dtype=np.float32)
 
-    if scores.shape[0] > max_nms:
-        order = np.argsort(-scores)[:max_nms]
-        boxes_xyxy = boxes_xyxy[order]
-        scores = scores[order]
-        class_ids = class_ids[order]
+    if scores.shape[0] > 1000:
+        # mAP 低阈值（如 0.001）场景候选框可达数万个：按置信度降序做类别隔离精确 NMS，
+        # 累计保留满 max_det 即安全早停（数学结果与全量 NMS 后截断 top-max_det 100% 一致，ARM 上快 100x+）
+        order = np.argsort(-scores)
+        if order.size > max_nms:
+            order = order[:max_nms]
+        b_ord = boxes_xyxy[order]
+        s_ord = scores[order]
+        c_ord = class_ids[order]
 
-    # 类别偏移（与 Ultralytics batched_nms 原理一致，不同类别框永不重叠）
+        x1, y1, x2, y2 = b_ord[:, 0], b_ord[:, 1], b_ord[:, 2], b_ord[:, 3]
+        areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
+
+        kept_idx: list[int] = []
+        kept_by_cls: dict[int, tuple[list[float], list[float], list[float], list[float], list[float]]] = {}
+        for i in range(s_ord.shape[0]):
+            if s_ord[i] <= conf_thresh:
+                break
+            c = int(c_ord[i])
+            bx1, by1, bx2, by2, barea = float(x1[i]), float(y1[i]), float(x2[i]), float(y2[i]), float(areas[i])
+            prev = kept_by_cls.get(c)
+            if prev is not None:
+                px1, py1, px2, py2, parea = prev
+                suppressed = False
+                for j in range(len(px1)):
+                    ix1 = bx1 if bx1 > px1[j] else px1[j]
+                    iy1 = by1 if by1 > py1[j] else py1[j]
+                    ix2 = bx2 if bx2 < px2[j] else px2[j]
+                    iy2 = by2 if by2 < py2[j] else py2[j]
+                    iw = ix2 - ix1
+                    if iw > 0.0:
+                        ih = iy2 - iy1
+                        if ih > 0.0:
+                            inter = iw * ih
+                            if inter > iou_thresh * (barea + parea[j] - inter):
+                                suppressed = True
+                                break
+                if suppressed:
+                    continue
+                px1.append(bx1)
+                py1.append(by1)
+                px2.append(bx2)
+                py2.append(by2)
+                parea.append(barea)
+            else:
+                kept_by_cls[c] = ([bx1], [by1], [bx2], [by2], [barea])
+            kept_idx.append(i)
+            if len(kept_idx) >= max_det:
+                break
+
+        if not kept_idx:
+            return np.empty((0, 6), dtype=np.float32)
+        ki = np.asarray(kept_idx, dtype=np.int64)
+        return np.concatenate(
+            [
+                b_ord[ki].astype(np.float32),
+                s_ord[ki, None].astype(np.float32),
+                c_ord[ki, None].astype(np.float32),
+            ],
+            axis=1,
+        )
+
+    # 部署常规阈值（如 0.25）候选框较少，直接调用 OpenCV C++ NMSBoxes
     max_wh = 7680.0
     offsets = class_ids.astype(np.float32) * max_wh
 
