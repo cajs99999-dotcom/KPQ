@@ -47,6 +47,11 @@ from common.postprocess import (
 )
 
 
+def model_path_for_report(path: Path) -> str:
+    """使用仓库相对路径，外部权重只记录文件名。"""
+    return path.relative_to(PROJECT_ROOT).as_posix() if path.is_relative_to(PROJECT_ROOT) else path.name
+
+
 def get_process_peak_rss_mb() -> float:
     """跨平台获取当前进程峰值物理内存（MB），无需额外依赖。"""
     if os.name == "nt":
@@ -231,7 +236,7 @@ def benchmark_pytorch(
         "group": group_label,
         "platform": "PC-GPU" if use_cuda else "PC-CPU",
         "backend": f"PyTorch {actual_precision}",
-        "model_file": str(pt_path),
+        "model_file": model_path_for_report(pt_path),
         "file_size_mb": round(reported_mb, 2),
         "pt_size_mb": round(pt_mb, 2),
         "onnx_size_mb": round(onnx_mb, 2) if onnx_mb is not None else None,
@@ -343,7 +348,7 @@ def benchmark_onnx(
         "group": group_label,
         "platform": "PC-CPU(ORT)",
         "backend": backend_label,
-        "model_file": str(onnx_path),
+        "model_file": model_path_for_report(onnx_path),
         "file_size_mb": round(onnx_mb, 2),
         "pt_size_mb": None,
         "onnx_size_mb": round(onnx_mb, 2),

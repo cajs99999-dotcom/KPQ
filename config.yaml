@@ -40,8 +40,8 @@ train:
   patience: 20
 
 distill:
-  method: ld        # ld (CVPR22 定位蒸馏 + 软标签分类蒸馏，短周期预训练微调效果最稳) / native / cwd
-  dis_weight: 0.5   # 校准后使 KD 损失约为检测总损失的 ~20%
+  method: ld        # 定位与软标签分类蒸馏，可选 native 或 cwd
+  dis_weight: 0.5   # LD 中分类和定位蒸馏各取该系数的一半
   cwd_temperature: 4.0
 
 prune:

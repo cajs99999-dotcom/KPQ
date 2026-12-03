@@ -51,17 +51,17 @@ def build_pc_markdown_table(pc_rows: list[dict[str, Any]]) -> str:
     headers = [
         "组别",
         "后端/精度",
-        "文件体积 (MB)",
+        "文件体积 (MiB)",
         "Params (M)",
         "GFLOPs",
         "mAP@0.5",
         "mAP@0.5:0.95",
         "Precision",
         "Recall",
-        "纯推理 (ms)",
+        "模型调用 (ms)",
         "端到端 (ms)",
         "端到端 FPS",
-        "峰值显存/内存 (MB)",
+        "峰值显存/内存 (MiB)",
     ]
     lines = [
         "| " + " | ".join(headers) + " |",
@@ -72,7 +72,7 @@ def build_pc_markdown_table(pc_rows: list[dict[str, Any]]) -> str:
         mem_tag = "VRAM" if "VRAM" in str(r.get("mem_unit", "")) else "CPU进程RAM"
         row = [
             r.get("group", r["tag"]),
-            r.get("backend", "-"),
+            f"{r.get('backend', '-')} · {'CPU' if 'CPU' in str(r.get('platform', '')) else 'GPU'}",
             fmt(r.get("file_size_mb"), 2),
             fmt(r.get("params_m"), 2),
             fmt(r.get("gflops"), 2),
@@ -101,17 +101,17 @@ def build_rk3588_markdown_table(rk_rows: list[dict[str, Any]]) -> str:
     headers = [
         "组别 (RK3588 NPU)",
         "精度",
-        ".rknn 体积 (MB)",
+        ".rknn 体积 (MiB)",
         "体积压缩比",
         "真实 mAP@0.5",
         "真实 mAP@0.5:0.95",
         "Recall",
-        "NPU纯推理 (ms)",
-        "NPU加速比",
+        "RKNN 调用 (ms)",
+        "RKNN 调用加速比",
         "端到端 (ms)",
         "端到端 FPS",
-        "峰值内存 VmHWM (MB)",
-        "CMA增量 (MB)",
+        "进程峰值内存 VmHWM (MiB)",
+        "系统 CMA 增量 (MiB)",
     ]
     lines = [
         "| " + " | ".join(headers) + " |",
@@ -152,7 +152,7 @@ def build_key_takeaways(pc_rows: list[dict[str, Any]], rk_rows: list[dict[str, A
         dm = (kd["mAP50"] - base["mAP50"]) * 100.0
         notes.append(
             f"- **蒸馏效果（③ vs ②）**：参数量与算力完全不变（{kd['params_m']}M / {kd['gflops']}G），"
-            f"`mAP@0.5` 变化 **{dm:+.2f}%**（{base['mAP50']:.4f} -> {kd['mAP50']:.4f}）。"
+            f"`mAP@0.5` 变化 **{dm:+.2f} 个百分点**（{base['mAP50']:.4f} -> {kd['mAP50']:.4f}）。"
         )
     if base and pr_raw and pr_ft:
         drop_raw = (pr_raw["mAP50"] - base["mAP50"]) * 100.0
@@ -160,7 +160,7 @@ def build_key_takeaways(pc_rows: list[dict[str, Any]], rk_rows: list[dict[str, A
         g_red = (1.0 - pr_ft["gflops"] / max(base["gflops"], 1e-6)) * 100.0
         notes.append(
             f"- **剪枝与微调恢复（④/⑤ vs ②）**：结构化通道剪枝使 GFLOPs 减少 **{g_red:.1f}%**；"
-            f"未微调时 `mAP@0.5` 变化 **{drop_raw:+.2f}%**，微调后拉回 **{rec_ft:+.2f}%**（最终 {pr_ft['mAP50']:.4f}）。"
+            f"未微调时 `mAP@0.5` 变化 **{drop_raw:+.2f} 个百分点**，微调后拉回 **{rec_ft:+.2f} 个百分点**（最终 {pr_ft['mAP50']:.4f}）。"
         )
     if rk_rows:
         rk_map = {r["tag"]: r for r in rk_rows}
@@ -173,15 +173,15 @@ def build_key_takeaways(pc_rows: list[dict[str, Any]], rk_rows: list[dict[str, A
             dm = (b_int8["mAP50"] - b_fp16["mAP50"]) * 100.0
             notes.append(
                 f"- **RK3588 NPU 量化效果（Base INT8 vs FP16）**：`.rknn` 体积压缩 **{sz_r:.2f}x**，"
-                f"NPU 纯推理提速 **{spd:.2f}x**（{b_fp16['infer_ms']}ms -> {b_int8['infer_ms']}ms），"
-                f"真实 NPU `mAP@0.5` 变化 **{dm:+.2f}%**。"
+                f"RKNN 调用提速 **{spd:.2f}x**（{b_fp16['infer_ms']}ms -> {b_int8['infer_ms']}ms），"
+                f"真实 NPU `mAP@0.5` 变化 **{dm:+.2f} 个百分点**。"
             )
         if b_fp16 and combo:
             spd = b_fp16["infer_ms"] / max(combo["infer_ms"], 1e-6)
             sz_r = b_fp16["file_size_mb"] / max(combo["file_size_mb"], 1e-6)
             notes.append(
-                f"- **终极三合一（⑦ Combo INT8 vs ② Base FP16）**：体积缩小 **{sz_r:.2f}x**（{combo['file_size_mb']} MB），"
-                f"NPU 纯推理提速 **{spd:.2f}x**，端到端达到 **{combo['e2e_fps']} FPS**，真实 `mAP@0.5` = **{combo['mAP50']:.4f}**。"
+                f"- **三合一（⑦ Combo INT8 vs ② Base FP16）**：体积缩小 **{sz_r:.2f}x**（{combo['file_size_mb']} MiB），"
+                f"RKNN 调用提速 **{spd:.2f}x**，端到端达到 **{combo['e2e_fps']} FPS**，真实 `mAP@0.5` = **{combo['mAP50']:.4f}**。"
             )
     return notes
 
@@ -214,7 +214,7 @@ def plot_pc_charts(pc_rows: list[dict[str, Any]], charts_dir: Path) -> None:
         ax2.text(bar.get_x() + bar.get_width() / 2, val + 0.5, f"{val:.1f}", ha="center", va="bottom", fontsize=8)
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels, rotation=28, ha="right", fontsize=8.5)
-    ax2.set_ylabel("模型文件体积 (MB)")
+    ax2.set_ylabel("模型文件体积 (MiB)")
     ax2.set_title("PC 端各实验组模型体积对比")
     ax2.grid(axis="y", linestyle="--", alpha=0.4)
 
@@ -244,7 +244,7 @@ def plot_pc_charts(pc_rows: list[dict[str, Any]], charts_dir: Path) -> None:
         dx, dy = custom_offsets.get(tag, (10, 10 if idx % 2 == 0 else -18))
         hw = "CPU" if "ORT" in str(r.get("backend", "")) or "CPU" in str(r.get("platform", "")) else "GPU"
         ax.annotate(
-            f"{txt}\n({sz:.1f}MB, {hw})",
+            f"{txt}\n({sz:.1f} MiB, {hw})",
             (lx, ly),
             textcoords="offset points",
             xytext=(dx, dy),
@@ -259,7 +259,7 @@ def plot_pc_charts(pc_rows: list[dict[str, Any]], charts_dir: Path) -> None:
     ax.set_ylim(max(-4, y_min - 5), y_max + 9)
     ax.set_xlabel("端到端吞吐量 (FPS，越高越快)")
     ax.set_ylabel("mAP@0.5 (%)（越高越准）")
-    ax.set_title("PC 端精度-速度-体积权衡（气泡大小 = 文件体积 MB）")
+    ax.set_title("PC 端精度-速度-体积权衡（气泡大小 = 文件体积 MiB）")
     ax.grid(True, linestyle="--", alpha=0.4)
     plt.tight_layout()
     plt.savefig(charts_dir / "02_pc_pareto_map_fps.png")
@@ -277,8 +277,8 @@ def plot_rk3588_charts(rk_rows: list[dict[str, Any]], charts_dir: Path) -> None:
     fig, axes = plt.subplots(2, 2, figsize=(14.5, 9.5), dpi=300)
     specs = [
         (axes[0, 0], [r["mAP50"] * 100.0 for r in rk_rows], "真实 NPU mAP@0.5 (%)", "#7EB6D9", "#1B6CA8"),
-        (axes[0, 1], [r["file_size_mb"] for r in rk_rows], ".rknn 文件体积 (MB)", "#9EC15B", "#4B6F00"),
-        (axes[1, 0], [r["infer_ms"] for r in rk_rows], "NPU 纯推理延迟 (ms，越低越快)", "#E88D96", "#C82D3F"),
+        (axes[0, 1], [r["file_size_mb"] for r in rk_rows], ".rknn 文件体积 (MiB)", "#9EC15B", "#4B6F00"),
+        (axes[1, 0], [r["infer_ms"] for r in rk_rows], "RKNN 推理调用耗时 (ms，越低越快)", "#E88D96", "#C82D3F"),
         (axes[1, 1], [r["e2e_fps"] for r in rk_rows], "板端端到端帧率 (FPS，越高越快)", "#F4C97A", "#D98A00"),
     ]
     from matplotlib.patches import Patch
@@ -348,18 +348,19 @@ def main() -> None:
 
     takeaways = build_key_takeaways(pc_rows, rk_rows)
     if takeaways:
-        md_sections.append("## 核心发现自动提炼\n")
+        md_sections.append("## 关键结果\n")
         md_sections.append("\n".join(takeaways) + "\n")
 
     if pc_rows:
-        md_sections.append("## 表 1：PC 端（RTX 4060 / ORT）核心四件套对比总表\n")
+        md_sections.append("## PC 端结果（RTX 4060 GPU / ORT CPU）\n")
         md_sections.append(build_pc_markdown_table(pc_rows) + "\n")
         md_sections.append("![PC端精度与体积对比](charts/01_pc_accuracy_vs_size.png)\n")
         md_sections.append("![PC端帕累托权衡](charts/02_pc_pareto_map_fps.png)\n")
 
     if rk_rows:
-        md_sections.append("## 表 2：RK3588 开发板（NPU 单核）真实部署核心对比总表\n")
+        md_sections.append("## RK3588 单核 NPU 结果\n")
         md_sections.append(build_rk3588_markdown_table(rk_rows) + "\n")
+        md_sections.append("RKNN 调用耗时包含接口开销。体积和调用加速比以普通学生 FP16 为基准。VmHWM 为进程常驻内存峰值，系统 CMA 差值不代表模型独占内存。\n")
         md_sections.append("![RK3588 NPU对比](charts/03_rk3588_fp16_vs_int8.png)\n")
 
     report_path = results_dir / "summary_report.md"

@@ -1,5 +1,6 @@
 # Virtual environment
 .venv/
+.venv-report/
 venv/
 __pycache__/
 *.py[cod]
@@ -19,6 +20,12 @@ transfer/
 *.zip
 *.tar
 *.tar.gz
+
+# Machine-specific files generated during data preparation
+datasets/VisDrone.yaml
+artifacts/calib_list.txt
+outputs/rebuilt-summary/
+outputs/reproduced/
 
 # OS / IDE noise
 .DS_Store
